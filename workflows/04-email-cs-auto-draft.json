@@ -1,0 +1,721 @@
+{
+  "name": "04 · 고객 문의 메일 AI 분류 + 답장 초안",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📩 04 · 고객 문의 메일 AI 분류 + 답장 초안\nGmail로 들어온 고객 문의를 AI가 주문/배송/환불/협업/기타로 나누고, 카테고리에 맞는 답장 초안을 Gmail 임시보관함에 만들어 둡니다. (자동 발송 안 함)\n\n**사용 전** Gmail OAuth2 · Header Auth(AI) · Telegram(선택)",
+        "height": 230,
+        "width": 640,
+        "color": 4
+      },
+      "id": "3d329cd7-35b4-5399-994b-e6b8ef400823",
+      "name": "안내 04",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread",
+          "includeSpamTrash": false,
+          "q": ""
+        },
+        "options": {}
+      },
+      "id": "77550f02-2727-5d08-9ca1-f61f94a8f0e3",
+      "name": "새 고객 문의 메일 감지 (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        420
+      ],
+      "notes": "📥 Gmail 받은편지함에 '읽지 않은' 새 메일이 오면 1분마다 확인해 실행합니다. 🔑 자격증명: Gmail OAuth2. 특정 주소만 보게 하려면 filters의 q에 `from:고객주소` 나 `subject:문의` 를 넣으세요."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gmail에서 받은 메일에서 제목·보낸 사람·본문을 꺼내 분류 프롬프트를 만듭니다.\nconst mail = $input.first().json || {};\nconst headers = mail.headers || {};\nconst subject = String(headers.subject || headers.Subject || mail.subject || '(제목 없음)');\nconst fromRaw = String(headers.from || headers.From || (mail.from && mail.from.text) || '');\nconst m = fromRaw.match(/<([^>]+)>/);\nconst fromEmail = (m ? m[1] : fromRaw).trim();\n\nlet body = String(mail.text || mail.textPlain || '').trim();\nif (!body && mail.html) {\n  body = String(mail.html)\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\nif (!body) body = String(mail.snippet || '');\nbody = body.slice(0, 3000);\n\nconst prompt = [\n  '아래 고객 이메일을 분류하세요. 온라인 쇼핑몰·1인 사업자의 고객지원 담당자 입장입니다.',\n  '카테고리는 주문 / 배송 / 환불 / 협업 / 기타 중 하나만 고르세요.',\n  '- 주문: 주문·결제·상품 문의, 옵션·수량 변경, 입고 문의',\n  '- 배송: 배송 조회, 도착 지연, 주소 변경, 배송 전 확인, 출고 일정',\n  '- 환불: 환불·취소·교환·불량·파손·보상 요청, 강한 불만',\n  '- 협업: 광고, 제휴, 방송·콘텐츠 협업, 납품·도매 제안',\n  '- 기타: 위에 해당하지 않는 일반 문의·스팸성 메일',\n  'urgency: 고객이 화가 났거나 환불·취소·보상·기한이 걸린 건이면 \"긴급\", 일반 문의는 \"보통\", 광고·스팸성은 \"낮음\".',\n  '아래 키를 가진 JSON 하나만 출력하세요. 설명·코드블록(```) 금지.',\n  '{\"category\":\"주문|배송|환불|협업|기타\",\"urgency\":\"긴급|보통|낮음\",\"summary\":\"한 줄 요약(40자 이내)\",\"customerName\":\"보낸 사람 이름 또는 빈 문자열\"}',\n  '',\n  '보낸 사람: ' + fromRaw,\n  '제목: ' + subject,\n  '본문:',\n  body,\n].join('\\n');\n\nreturn [{ json: { subject, from: fromRaw, fromEmail, body, snippet: String(mail.snippet || ''), messageId: mail.id || '', threadId: mail.threadId || '', prompt } }];"
+      },
+      "id": "9bd5b4df-5eb9-5e2b-a82e-370534efbab3",
+      "name": "메일 정리·본문 추출",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        420
+      ],
+      "notes": "🧹 Gmail 메일에서 제목·보낸 사람·본문을 꺼내 AI 분류 질문을 만듭니다. 본문은 3,000자까지만 사용합니다."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-2.5-flash', temperature: 0.1, messages: [{ role: 'system', content: \"당신은 온라인 쇼핑몰 고객지원(CS) 담당자입니다. 고객 메일을 기준에 맞게 정확히 분류하고, 요청한 JSON만 출력합니다.\" },{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "6f91e520-d01a-553d-bd9d-3d2d6bffef41",
+      "name": "1단계 · AI 카테고리 분류 (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        420
+      ],
+      "notes": "🤖 Google Gemini 호출. 🔑 자격증명: 'Header Auth' (Name: Authorization, Value: Bearer 내 Gemini API 키)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI가 고른 카테고리·긴급도를 정리합니다. 파싱에 실패하면 '기타'로 처리합니다.\nconst res = $input.first().json || {};\nconst raw = String((res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || '');\nconst cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n\nlet cls = {};\ntry {\n  cls = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));\n} catch (e) {\n  cls = {};\n}\n\nconst allowed = ['주문', '배송', '환불', '협업', '기타'];\nconst category = allowed.includes(cls.category) ? cls.category : '기타';\nconst urgency = ['긴급', '보통', '낮음'].includes(cls.urgency) ? cls.urgency : '보통';\nconst prev = $('메일 정리·본문 추출').first().json;\n\nreturn [{ json: {\n  category,\n  urgency,\n  summary: String(cls.summary || prev.snippet || '').slice(0, 120),\n  customerName: String(cls.customerName || ''),\n  subject: prev.subject,\n  from: prev.from,\n  fromEmail: prev.fromEmail,\n  body: prev.body,\n  messageId: prev.messageId,\n  threadId: prev.threadId,\n} }];"
+      },
+      "id": "34385959-f19f-5f89-831c-069fbf4c23a3",
+      "name": "분류 결과 파싱",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        420
+      ],
+      "notes": "📌 AI 답변에서 카테고리(주문/배송/환불/협업/기타)와 긴급도를 꺼냅니다. 실패하면 '기타'로 안전하게 처리합니다."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "82532341-b3d0-53b6-a57f-1e81c141894c",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "주문"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "주문"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "bfb884ca-f9b8-52ec-bbc7-3dd5476a8f9b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "배송"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "배송"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "140f858b-c98d-5125-892e-34452d16dafa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "환불"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "환불"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "5c42d3cf-b381-5ee2-a48a-dfd964478d29",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "협업"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "협업"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "5aab4c44-eaa4-5c4e-a880-e82339cc976e",
+      "name": "카테고리별 분기 (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1000,
+        420
+      ],
+      "notes": "🔀 주문·배송·환불·협업·기타 5갈래로 나눠 각 카테고리에 맞는 답장 지침을 고릅니다. 규칙에 없는 값은 맨 아래 '기타' 출력으로 갑니다."
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ef97d72-28be-5cdb-9749-53fdc3fb8dfa",
+              "name": "prompt",
+              "type": "string",
+              "value": "=당신은 온라인 쇼핑몰 고객지원 담당자입니다. 아래 고객 메일(분류: 주문 / 긴급도: {{ $json.urgency }})에 보낼 답장 초안을 한국어 존댓말로 작성하세요.\n\n[이 카테고리 답장 지침 · 주문 문의]\n주문번호·상품명·옵션·수량을 확인해 달라고 정중히 묻고, 결제·출고 일정(영업일 기준 1~3일) 안내, 변경 가능 여부는 [확인 필요]로 표시합니다.\n\n[고객 메일]\n보낸 사람: {{ $json.from }}\n제목: {{ $json.subject }}\n본문:\n{{ $json.body }}\n\n[출력 형식]\n- 첫 줄: 제목: Re: 원래 제목\n- 한 줄 띄우고 본문만(150~300자): 인사 → 확인 → 안내 → 마무리\n- 확인이 필요한 정보는 [확인 필요: ...]로 표시\n- 서명은 \"고객지원팀 드림\"\n- 마크다운 기호(**, #) 없이 일반 텍스트로"
+            },
+            {
+              "id": "5ee29ebe-2be4-5180-9b82-0e5e2e321549",
+              "name": "categoryLabel",
+              "type": "string",
+              "value": "주문"
+            },
+            {
+              "id": "7efba785-04ec-5e7e-b448-2071f1b0cbfd",
+              "name": "emoji",
+              "type": "string",
+              "value": "🛒"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "id": "1bef4ae7-0e53-5700-9052-7967f7a14812",
+      "name": "답장 지침 · 주문",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        110
+      ],
+      "notes": "📝 주문 문의에 맞는 답장 지침과 출력 형식을 붙입니다. 문구를 내 쇼핑몰 정책에 맞게 고쳐도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "13115921-e262-5876-b7c8-c74da4b8285d",
+              "name": "prompt",
+              "type": "string",
+              "value": "=당신은 온라인 쇼핑몰 고객지원 담당자입니다. 아래 고객 메일(분류: 배송 / 긴급도: {{ $json.urgency }})에 보낼 답장 초안을 한국어 존댓말로 작성하세요.\n\n[이 카테고리 답장 지침 · 배송 문의]\n운송장 번호로 배송 조회를 안내하고, 도착 예정일과 지연 시 사과·대안을 제시합니다. 주소 변경은 발송 전에만 가능하다고 안내합니다.\n\n[고객 메일]\n보낸 사람: {{ $json.from }}\n제목: {{ $json.subject }}\n본문:\n{{ $json.body }}\n\n[출력 형식]\n- 첫 줄: 제목: Re: 원래 제목\n- 한 줄 띄우고 본문만(150~300자): 인사 → 확인 → 안내 → 마무리\n- 확인이 필요한 정보는 [확인 필요: ...]로 표시\n- 서명은 \"고객지원팀 드림\"\n- 마크다운 기호(**, #) 없이 일반 텍스트로"
+            },
+            {
+              "id": "d10f2d6d-db33-55c2-911f-55d0a15ff5f0",
+              "name": "categoryLabel",
+              "type": "string",
+              "value": "배송"
+            },
+            {
+              "id": "80745c64-21de-5c98-a617-1c5522cee713",
+              "name": "emoji",
+              "type": "string",
+              "value": "🚚"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "id": "1d8f6be6-6bda-571d-8107-fff0fac38ffd",
+      "name": "답장 지침 · 배송",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        270
+      ],
+      "notes": "📝 배송 문의에 맞는 답장 지침과 출력 형식을 붙입니다. 문구를 내 쇼핑몰 정책에 맞게 고쳐도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "227bf448-f10d-55d5-928d-6ccbecd758be",
+              "name": "prompt",
+              "type": "string",
+              "value": "=당신은 온라인 쇼핑몰 고객지원 담당자입니다. 아래 고객 메일(분류: 환불 / 긴급도: {{ $json.urgency }})에 보낼 답장 초안을 한국어 존댓말로 작성하세요.\n\n[이 카테고리 답장 지침 · 환불·취소·불량]\n먼저 불편을 진심으로 사과하고, 환불·교환 절차와 필요한 사진(파손·불량), 처리 기간(확인 후 2~3영업일)을 차분히 안내합니다. 보상 범위는 단정하지 말고 [확인 필요]로 표시합니다.\n\n[고객 메일]\n보낸 사람: {{ $json.from }}\n제목: {{ $json.subject }}\n본문:\n{{ $json.body }}\n\n[출력 형식]\n- 첫 줄: 제목: Re: 원래 제목\n- 한 줄 띄우고 본문만(150~300자): 인사 → 확인 → 안내 → 마무리\n- 확인이 필요한 정보는 [확인 필요: ...]로 표시\n- 서명은 \"고객지원팀 드림\"\n- 마크다운 기호(**, #) 없이 일반 텍스트로"
+            },
+            {
+              "id": "5486f5bc-5a0b-594c-b943-952f3d73f10a",
+              "name": "categoryLabel",
+              "type": "string",
+              "value": "환불"
+            },
+            {
+              "id": "c4e07c71-1f16-5bd4-8748-79b06117f0a3",
+              "name": "emoji",
+              "type": "string",
+              "value": "💸"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "id": "a8d0b505-76f8-5c26-bbd4-dd0d5635c7ca",
+      "name": "답장 지침 · 환불",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        430
+      ],
+      "notes": "📝 환불·취소·불량에 맞는 답장 지침과 출력 형식을 붙입니다. 문구를 내 쇼핑몰 정책에 맞게 고쳐도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b495c228-e2f0-5426-bb28-f1e6d0d1bcf9",
+              "name": "prompt",
+              "type": "string",
+              "value": "=당신은 온라인 쇼핑몰 고객지원 담당자입니다. 아래 고객 메일(분류: 협업 / 긴급도: {{ $json.urgency }})에 보낼 답장 초안을 한국어 존댓말로 작성하세요.\n\n[이 카테고리 답장 지침 · 협업·제휴]\n제안에 관심과 감사를 표하고, 예산·일정·채널 규모 등 확인이 필요한 항목을 질문으로 정리합니다. 거절 시에도 부드럽게 안내합니다.\n\n[고객 메일]\n보낸 사람: {{ $json.from }}\n제목: {{ $json.subject }}\n본문:\n{{ $json.body }}\n\n[출력 형식]\n- 첫 줄: 제목: Re: 원래 제목\n- 한 줄 띄우고 본문만(150~300자): 인사 → 확인 → 안내 → 마무리\n- 확인이 필요한 정보는 [확인 필요: ...]로 표시\n- 서명은 \"고객지원팀 드림\"\n- 마크다운 기호(**, #) 없이 일반 텍스트로"
+            },
+            {
+              "id": "2c237fc0-5cba-557f-9f91-8642f43406b8",
+              "name": "categoryLabel",
+              "type": "string",
+              "value": "협업"
+            },
+            {
+              "id": "7188d9d1-07f2-5137-a8a6-f7c39b89a348",
+              "name": "emoji",
+              "type": "string",
+              "value": "🤝"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "id": "eebc9681-fb1b-52dc-8dbb-aa109c8ab321",
+      "name": "답장 지침 · 협업",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        590
+      ],
+      "notes": "📝 협업·제휴에 맞는 답장 지침과 출력 형식을 붙입니다. 문구를 내 쇼핑몰 정책에 맞게 고쳐도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "645102ca-18d6-50e1-a0ce-94672b8f9674",
+              "name": "prompt",
+              "type": "string",
+              "value": "=당신은 온라인 쇼핑몰 고객지원 담당자입니다. 아래 고객 메일(분류: 기타 / 긴급도: {{ $json.urgency }})에 보낼 답장 초안을 한국어 존댓말로 작성하세요.\n\n[이 카테고리 답장 지침 · 일반 문의]\n문의 요지를 한 줄로 되짚어 주고, 답변 가능한 내용은 안내하되 담당자 확인이 필요하면 [확인 필요]로 표시합니다. 스팸성 메일이면 짧게 정중히 답합니다.\n\n[고객 메일]\n보낸 사람: {{ $json.from }}\n제목: {{ $json.subject }}\n본문:\n{{ $json.body }}\n\n[출력 형식]\n- 첫 줄: 제목: Re: 원래 제목\n- 한 줄 띄우고 본문만(150~300자): 인사 → 확인 → 안내 → 마무리\n- 확인이 필요한 정보는 [확인 필요: ...]로 표시\n- 서명은 \"고객지원팀 드림\"\n- 마크다운 기호(**, #) 없이 일반 텍스트로"
+            },
+            {
+              "id": "c665d01f-12ec-57d8-a79d-ea1061bf0c3c",
+              "name": "categoryLabel",
+              "type": "string",
+              "value": "기타"
+            },
+            {
+              "id": "c51f0a26-62cb-5039-ad25-5a1996379b68",
+              "name": "emoji",
+              "type": "string",
+              "value": "📩"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      },
+      "id": "67ec41db-ddb7-5953-928a-3e3179605050",
+      "name": "답장 지침 · 기타",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        750
+      ],
+      "notes": "📝 일반 문의에 맞는 답장 지침과 출력 형식을 붙입니다. 문구를 내 쇼핑몰 정책에 맞게 고쳐도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5
+      },
+      "id": "2a56d0b6-46ab-56b4-94de-2dccdf83807d",
+      "name": "지침 합치기",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1520,
+        440
+      ],
+      "notes": "🔀 5개 카테고리 중 실제로 실행된 지침 1개만 다음 단계로 넘어갑니다. 설정은 그대로 두세요."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-2.5-flash', temperature: 0.4, messages: [{ role: 'system', content: \"당신은 정중하고 명확한 고객지원 담당자입니다. 과장·보상 약속은 하지 않고, 요청한 형식과 글자 수를 지켜 답장 초안만 씁니다.\" },{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "18a76ba6-da11-5b6e-9106-277c63a5603f",
+      "name": "2단계 · AI 답장 초안 작성 (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1780,
+        440
+      ],
+      "notes": "🤖 Google Gemini 호출. 🔑 자격증명: 'Header Auth' (1단계와 같은 자격증명을 선택하면 됩니다)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI 답장 초안에서 제목과 본문을 분리하고 알림 문구를 만듭니다.\nconst res = $input.first().json || {};\nconst raw = String((res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || '').trim();\nconst meta = $('분류 결과 파싱').first().json;\n\nlet subject = 'Re: ' + meta.subject;\nlet draft = raw;\nconst lines = raw.split('\\n');\nif (/^제목\\s*[:：]/.test(lines[0] || '')) {\n  subject = lines[0].replace(/^제목\\s*[:：]\\s*/, '').trim();\n  draft = lines.slice(1).join('\\n').trim();\n}\nif (!draft) draft = 'AI 답장 초안을 만들지 못했습니다. API 키와 사용 한도를 확인해 주세요.';\n\nconst icon = meta.category === '환불' ? '💸' : meta.category === '배송' ? '🚚' : meta.category === '주문' ? '🛒' : meta.category === '협업' ? '🤝' : '📩';\nconst notifyText = [\n  icon + ' 새 고객 문의 — ' + meta.category + ' · ' + meta.urgency,\n  '보낸 사람: ' + meta.from,\n  '제목: ' + meta.subject,\n  '요약: ' + meta.summary,\n  '',\n  '답장 초안이 Gmail 임시보관함에 저장되었습니다. 확인한 뒤 보내세요.',\n].join('\\n');\n\nreturn [{ json: {\n  subject,\n  draft,\n  category: meta.category,\n  urgency: meta.urgency,\n  summary: meta.summary,\n  fromEmail: meta.fromEmail,\n  threadId: meta.threadId,\n  messageId: meta.messageId,\n  notifyText,\n} }];"
+      },
+      "id": "7d496854-43ad-5919-b128-bcf0552838c4",
+      "name": "초안 정리 (제목·본문 분리)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        440
+      ],
+      "notes": "📝 AI 답변에서 '제목:' 줄과 본문을 분리하고 알림 문구를 만듭니다."
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.draft }}",
+        "options": {
+          "sendTo": "={{ $json.fromEmail }}",
+          "threadId": "={{ $json.threadId }}"
+        }
+      },
+      "id": "e996859e-c301-5f9c-b356-8d9eb872004b",
+      "name": "Gmail 답장 초안 저장 (발송 안 함)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2300,
+        440
+      ],
+      "notes": "📝 원래 메일에 '답장 초안'으로만 저장합니다. 절대 자동으로 보내지 않으니, Gmail에서 읽고 고친 뒤 직접 보내세요. 🔑 자격증명: Gmail OAuth2."
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('초안 정리 (제목·본문 분리)').first().json.messageId }}"
+      },
+      "id": "109d30e5-7e48-56f0-bf12-50a76c2ea244",
+      "name": "원본 메일 읽음 처리",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2560,
+        440
+      ],
+      "notes": "✅ 같은 메일로 반복 실행되지 않도록 원본 메일을 읽음 처리합니다. 🔑 자격증명: Gmail OAuth2."
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $('초안 정리 (제목·본문 분리)').first().json.notifyText }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "id": "cea778a3-c56c-52b8-b947-77ba65aa7fd1",
+      "name": "새 문의 알림 보내기",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2820,
+        440
+      ],
+      "notes": "📲 새 문의가 들어오면 텔레그램으로 알려 줍니다. 🔑 자격증명: Telegram, chatId를 내 chat ID로 바꾸세요. 알림이 필요 없으면 삭제하세요."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "새 고객 문의 메일 감지 (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "메일 정리·본문 추출",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "메일 정리·본문 추출": {
+      "main": [
+        [
+          {
+            "node": "1단계 · AI 카테고리 분류 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1단계 · AI 카테고리 분류 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "분류 결과 파싱",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "분류 결과 파싱": {
+      "main": [
+        [
+          {
+            "node": "카테고리별 분기 (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "카테고리별 분기 (Switch)": {
+      "main": [
+        [
+          {
+            "node": "답장 지침 · 주문",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "답장 지침 · 배송",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "답장 지침 · 환불",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "답장 지침 · 협업",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "답장 지침 · 기타",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "답장 지침 · 주문": {
+      "main": [
+        [
+          {
+            "node": "지침 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "답장 지침 · 배송": {
+      "main": [
+        [
+          {
+            "node": "지침 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "답장 지침 · 환불": {
+      "main": [
+        [
+          {
+            "node": "지침 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "답장 지침 · 협업": {
+      "main": [
+        [
+          {
+            "node": "지침 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "답장 지침 · 기타": {
+      "main": [
+        [
+          {
+            "node": "지침 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "지침 합치기": {
+      "main": [
+        [
+          {
+            "node": "2단계 · AI 답장 초안 작성 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2단계 · AI 답장 초안 작성 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "초안 정리 (제목·본문 분리)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "초안 정리 (제목·본문 분리)": {
+      "main": [
+        [
+          {
+            "node": "Gmail 답장 초안 저장 (발송 안 함)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail 답장 초안 저장 (발송 안 함)": {
+      "main": [
+        [
+          {
+            "node": "원본 메일 읽음 처리",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "원본 메일 읽음 처리": {
+      "main": [
+        [
+          {
+            "node": "새 문의 알림 보내기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "96c74fed-bfad-5c45-a419-f6c61cef5f86",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "셀러 자동화"
+    },
+    {
+      "name": "n8n 셀러 키트 v1.0"
+    }
+  ]
+}

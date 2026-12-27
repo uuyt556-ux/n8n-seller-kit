@@ -1,0 +1,390 @@
+{
+  "name": "05 · 쇼츠 대본 공장 (훅·대본·해시태그)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🎬 05 · 쇼츠 대본 공장\n시트에 주제만 적어 두면 AI가 첫 3초 훅 3개, 40초 대본 5장면, 해시태그, CTA까지 만들어 시트와 텔레그램으로 보내 줍니다.\n\n**시트 준비**\n탭 이름 `쇼츠` · 1행 머리글: `주제 | 상태 | 훅 | 대본 | 해시태그 | 생성일`\n주제를 추가하고 상태에 `대기`라고 적으면 끝!\n\n**사용 전** Google Sheets OAuth2 · Header Auth(AI) 연결",
+        "height": 250,
+        "width": 640,
+        "color": 4
+      },
+      "id": "75fb874f-a142-50bf-ba53-c94b1ea2fd57",
+      "name": "안내 05",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 18,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "d7ae961f-e063-55e9-aabf-c4f20b0b19e7",
+      "name": "매일 오후 6시 실행",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        380
+      ],
+      "notes": "⏰ 매일 18:00(한국 시간)에 시트를 확인합니다. 대기 주제가 없으면 조용히 끝납니다."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "쇼츠"
+        },
+        "options": {}
+      },
+      "id": "054c2a26-8cb3-5553-952c-e76f2de40f65",
+      "name": "쇼츠 주제 시트 읽기",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        380
+      ],
+      "notes": "📊 구글 시트에서 주제 목록을 읽습니다. 탭 이름은 '쇼츠', 1행 머리글은 주제 | 상태 | 훅 | 대본 | 해시태그 | 생성일 순서로 적어 주세요. 시트 주소(REPLACE_WITH_...)를 내 시트 URL로 바꾸세요. 🔑 자격증명: Google Sheets OAuth2."
+    },
+    {
+      "parameters": {
+        "jsCode": "// 구글 시트에서 '상태'가 '대기'인 첫 주제를 골라 쇼츠 대본 프롬프트를 만듭니다.\nconst rows = $input.all().map((i) => i.json || {});\nconst target = rows.find((r) => String(r['상태'] || '').trim() === '대기' && String(r['주제'] || '').trim() !== '');\n\nif (!target) {\n  return [{ json: { hasTopic: false, topic: '', prompt: '' } }];\n}\n\nconst topic = String(target['주제']).trim();\nconst prompt = [\n  '당신은 조회수가 잘 나오는 유튜브 쇼츠·인스타 릴스 대본 작가입니다.',\n  '주제: \"' + topic + '\"',\n  '아래 키를 가진 JSON 객체 하나만 출력하세요. 설명, 인사말, 코드블록(```) 금지.',\n  '{\"title\":\"영상 제목(25자 내외, 호기심 유발)\",\"hooks\":[\"첫 3초 훅 후보 1\",\"후보 2\",\"후보 3\"],\"scenes\":[{\"time\":\"0-3초\",\"narration\":\"나레이션\",\"caption\":\"화면 자막\"}],\"cta\":\"마지막 행동 유도 한 줄\",\"hashtags\":[\"#쇼츠\",\"#태그2\",\"#태그3\",\"#태그4\",\"#태그5\"]}',\n  '조건: scenes는 정확히 5개(time은 0-3초, 3-10초, 10-20초, 20-30초, 30-40초), 나레이션 총 40초 분량, 말하듯 쉽게, 첫 3초에 시선을 잡는 문장, 과장·허위 금지.',\n].join('\\n');\n\nreturn [{ json: { hasTopic: true, topic, prompt } }];"
+      },
+      "id": "8de4a8ef-d3c4-55e0-b3da-6483ff2d785f",
+      "name": "대기 주제 1건 고르기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        380
+      ],
+      "notes": "🎯 시트에서 상태가 '대기'인 첫 주제를 골라 AI에 보낼 프롬프트를 만듭니다."
+    },
+    {
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "fd87c734-144c-531e-a344-9ff917ea4aad",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.hasTopic }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "id": "7e2256a7-12f8-541a-b90a-41890dcd1bed",
+      "name": "대기 주제 있음?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        380
+      ],
+      "notes": "🔀 대기 주제가 있으면 대본 생성으로, 없으면 종료로 갑니다."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-2.5-flash', temperature: 0.3, messages: [{ role: 'system', content: \"당신은 유튜브 쇼츠·릴스 대본을 잘 쓰는 한국어 작가입니다. 요청한 JSON 형식만 정확히 지킵니다.\" },{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "561b13a4-22ac-5427-9b1e-ff47c8fbf62b",
+      "name": "AI 쇼츠 대본·훅·해시태그 생성 (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        250
+      ],
+      "notes": "🤖 Google Gemini 호출. 🔑 자격증명: 'Header Auth' (Name: Authorization, Value: Bearer 내 Gemini API 키)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI가 돌려준 JSON을 꺼내 쇼츠 대본 한 장으로 정리합니다.\nconst res = $input.first().json || {};\nconst raw = String((res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || '');\nconst cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n\nlet data = {};\ntry {\n  data = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));\n} catch (e) {\n  data = { title: '대본 파싱 실패', hooks: [], scenes: [], cta: '', hashtags: [] };\n}\n\nconst prev = $('대기 주제 1건 고르기').first().json;\nconst hooks = data.hooks || [];\nconst scenes = data.scenes || [];\n\nconst script = [\n  '🎬 제목: ' + (data.title || ''),\n  '',\n  '[훅 후보]',\n  hooks.map((h, i) => (i + 1) + '. ' + h).join('\\n'),\n  '',\n  '[대본]',\n  scenes.map((s) => (s.time || '') + ' | ' + (s.narration || '') + ' | 자막: ' + (s.caption || '')).join('\\n'),\n  '',\n  '[마무리 CTA] ' + (data.cta || ''),\n].join('\\n');\n\nconst today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);\n\nreturn [{ json: {\n  topic: prev.topic,\n  status: '완성',\n  hook: hooks[0] || '',\n  script,\n  hashtags: (data.hashtags || []).join(' '),\n  date: today,\n} }];"
+      },
+      "id": "e7c1f8cd-58e4-5ab7-bf3c-34d8ae476691",
+      "name": "훅·대본·해시태그 조립",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        250
+      ],
+      "notes": "🧩 AI 답변을 JSON으로 읽어 훅·타임코드별 대본·해시태그로 정리합니다."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "쇼츠"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "주제": "={{ $json.topic }}",
+            "상태": "={{ $json.status }}",
+            "훅": "={{ $json.hook }}",
+            "대본": "={{ $json.script }}",
+            "해시태그": "={{ $json.hashtags }}",
+            "생성일": "={{ $json.date }}"
+          },
+          "schema": [
+            {
+              "id": "주제",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "주제",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "상태",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "상태",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "훅",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "훅",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "대본",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "대본",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "해시태그",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "해시태그",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "생성일",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "생성일",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "matchingColumns": [
+            "주제"
+          ]
+        },
+        "options": {}
+      },
+      "id": "b422663b-9657-5f60-b974-85ca18652663",
+      "name": "시트에 대본 저장·상태 변경",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        250
+      ],
+      "notes": "💾 같은 '주제' 행을 찾아 훅·대본·해시태그를 채우고 상태를 '완성'으로 바꿉니다. 시트 ID와 탭 이름('쇼츠')을 확인하세요. 🔑 자격증명: Google Sheets OAuth2."
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🎬 쇼츠 대본 완성!\n주제: {{ $json.topic }}\n\n{{ $json.script }}\n\n{{ $json.hashtags }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "id": "c8a9344c-1c74-5cba-a2fa-9e5cce24d1b6",
+      "name": "완성 알림 보내기",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        250
+      ],
+      "notes": "📲 완성된 대본을 텔레그램으로 바로 받아 휴대폰에서 읽을 수 있습니다. 🔑 자격증명: Telegram. 필요 없으면 삭제하세요."
+    },
+    {
+      "parameters": {},
+      "id": "63b5af76-632a-510c-a2a9-041deb83c60b",
+      "name": "대기 주제 없음 → 종료",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        540
+      ],
+      "notes": "😴 시트에 상태가 '대기'인 주제가 없으면 아무 일도 하지 않고 끝냅니다. 시트에 주제를 추가하고 상태를 '대기'로 적어 두세요."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "매일 오후 6시 실행": {
+      "main": [
+        [
+          {
+            "node": "쇼츠 주제 시트 읽기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "쇼츠 주제 시트 읽기": {
+      "main": [
+        [
+          {
+            "node": "대기 주제 1건 고르기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "대기 주제 1건 고르기": {
+      "main": [
+        [
+          {
+            "node": "대기 주제 있음?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "대기 주제 있음?": {
+      "main": [
+        [
+          {
+            "node": "AI 쇼츠 대본·훅·해시태그 생성 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "대기 주제 없음 → 종료",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI 쇼츠 대본·훅·해시태그 생성 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "훅·대본·해시태그 조립",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "훅·대본·해시태그 조립": {
+      "main": [
+        [
+          {
+            "node": "시트에 대본 저장·상태 변경",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "시트에 대본 저장·상태 변경": {
+      "main": [
+        [
+          {
+            "node": "완성 알림 보내기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "c3563bc8-fb23-507b-bfd0-44a83eea5761",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "셀러 자동화"
+    },
+    {
+      "name": "n8n 셀러 키트 v1.0"
+    }
+  ]
+}

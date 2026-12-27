@@ -1,0 +1,356 @@
+{
+  "name": "01 · RSS 아침 브리핑 (뉴스·트렌드 3줄 요약)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ☀️ 01 · RSS 아침 브리핑\n매일 아침 뉴스·트렌드 RSS를 모아 AI가 3줄로 요약하고 텔레그램·이메일로 보내 줍니다.\n\n**사용 전 3가지**\n1. AI 노드에 Header Auth 자격증명 연결\n2. 텔레그램 노드에 봇 토큰 + chat ID\n3. (선택) Gmail 노드의 받는 주소\n\n자세한 순서는 `guide/n8n-seller-kit-guide.md` 3장.",
+        "height": 210,
+        "width": 580,
+        "color": 4
+      },
+      "id": "b572acb7-c022-57ac-9f8b-d58a3e308888",
+      "name": "안내 01",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "e9ee12af-97aa-555e-953c-4a2ac71e8048",
+      "name": "매일 아침 8시 실행",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        380
+      ],
+      "notes": "⏰ 실행 시간: 매일 08:00 (한국 시간). 시간을 바꾸려면 이 노드를 더블클릭하세요. 지금 바로 시험해 보려면 화면 아래 'Execute workflow' 버튼을 누르세요."
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=%EC%9D%B4%EC%BB%A4%EB%A8%B8%EC%8A%A4+OR+%EC%98%A8%EB%9D%BC%EC%9D%B8%EC%8C%80%ED%95%91+OR+%EC%8A%A4%EB%A7%88%ED%8A%B8%EC%8A%A4%ED%86%A0%EC%96%B4+OR+%EB%A7%88%EC%BC%80%ED%8C%85&hl=ko&gl=KR&ceid=KR:ko",
+        "options": {}
+      },
+      "id": "934f1324-10cd-5ea1-b28f-c7b636530737",
+      "name": "RSS ① 이커머스·마케팅 뉴스",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        250,
+        230
+      ],
+      "notes": "📰 구글 뉴스 RSS 검색 결과를 읽습니다. 필요 없으면 URL을 다른 RSS 주소로 바꾸거나 이 노드를 삭제하세요."
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=n8n+OR+AI+%EC%9E%90%EB%8F%99%ED%99%94+OR+%EC%97%85%EB%AC%B4%ED%9A%A8%EC%9C%A8+OR+1%EC%9D%B8%EC%82%AC%EC%97%85%EC%9E%90&hl=ko&gl=KR&ceid=KR:ko",
+        "options": {}
+      },
+      "id": "1be5906c-f47a-5706-9734-75f6c0ba22c8",
+      "name": "RSS ② AI 자동화·생산성 뉴스",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        250,
+        520
+      ],
+      "notes": "📰 두 번째 RSS 채널입니다. 구글 뉴스 검색어(q=)를 내 업종에 맞게 바꿔도 됩니다."
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "72767386-9e10-5286-8253-da45b743fe16",
+      "name": "두 RSS 합치기",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        510,
+        380
+      ],
+      "notes": "🔀 두 RSS에서 온 기사 항목을 한 줄로 이어 붙입니다. 설정을 바꿀 필요 없습니다."
+    },
+    {
+      "parameters": {
+        "jsCode": "// 두 RSS에서 들어온 기사를 하나로 합쳐 중복을 제거하고 최신 15건만 남깁니다.\nconst items = $input.all();\nconst seen = new Set();\nconst articles = [];\n\nfor (const item of items) {\n  const j = item.json || {};\n  const title = String(j.title || '').trim();\n  const link = String(j.link || j.guid || '').trim();\n  if (!title || seen.has(title)) continue;\n  seen.add(title);\n  articles.push({\n    title,\n    link,\n    pubDate: String(j.pubDate || j.isoDate || ''),\n    source: String(j.creator || (j.source && j.source.title) || 'RSS'),\n  });\n}\n\narticles.sort((a, b) => (Date.parse(b.pubDate) || 0) - (Date.parse(a.pubDate) || 0));\nconst top = articles.slice(0, 15);\n\nconst prompt = [\n  '아래 뉴스 기사 제목 목록에서 온라인 셀러·1인 사업자가 오늘 바로 활용할 만한 내용 3가지를 골라 한국어로 요약해 주세요.',\n  '형식: 번호를 붙인 3줄. 각 줄은 \"1) 핵심 한 줄 2) 오늘 해볼 일 한 줄\" 순서로, 한 줄에 2문장 이내.',\n  '마크다운 기호(**, #, ```)는 쓰지 말고, 전체 350자 이내로.',\n  '',\n  '기사 목록:',\n  top.map((a, i) => `${i + 1}. ${a.title}`).join('\\n'),\n].join('\\n');\n\nreturn [{ json: { count: top.length, articles: top, prompt } }];"
+      },
+      "id": "442fa5da-3c03-58ab-b39e-de9b11cb7d97",
+      "name": "기사 정리·중복 제거·최신 15건",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        380
+      ],
+      "notes": "🧹 제목이 같은 기사는 빼고 최신순으로 15건만 고른 뒤 AI에 보낼 질문을 만듭니다."
+    },
+    {
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "0f501e5f-9409-55e2-af0f-a55dfe6e156b",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 1
+            }
+          ]
+        }
+      },
+      "id": "0b88cbb9-fdaa-523a-8ebe-baee381b93f3",
+      "name": "기사가 1건 이상?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1030,
+        380
+      ],
+      "notes": "🔀 수집된 기사가 1건 이상이면 AI 요약으로, 없으면 '새 기사 없음'으로 갑니다."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-2.5-flash', temperature: 0.3, messages: [{ role: 'system', content: \"당신은 온라인 셀러와 1인 사업자의 아침 브리핑을 작성하는 똑똑한 비서입니다. 제공된 기사 목록에 없는 내용은 지어내지 않습니다.\" },{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "75880fb0-8760-59c6-b25b-6afc2b91781d",
+      "name": "AI 3줄 요약 (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1290,
+        250
+      ],
+      "notes": "🤖 Google Gemini(무료 한도 있음)를 호출합니다. 🔑 자격증명 필요: 'Header Auth' — Name: Authorization / Value: Bearer (내 Gemini API 키). URL과 모델은 OpenAI·다른 AI로 바꿔도 됩니다(가이드 3장)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI 응답(OpenAI 호환 형식)에서 요약문만 꺼내 텔레그램(HTML)과 이메일 본문을 만듭니다.\nconst res = $input.first().json || {};\nconst content = (res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || '';\nconst summary = String(content).trim() || '요약을 만들지 못했습니다. AI API 키와 사용 한도를 확인해 주세요.';\nconst src = $('기사 정리·중복 제거·최신 15건').first().json;\nconst today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst top3 = (src.articles || []).slice(0, 3);\n\nconst html = [\n  '☀️ <b>' + today + ' 아침 브리핑</b>',\n  '',\n  esc(summary),\n  '',\n  '<b>참고 기사</b>',\n  top3.map((a, i) => (i + 1) + '. <a href=\"' + esc(a.link) + '\">' + esc(a.title) + '</a>').join('\\n'),\n].join('\\n');\n\nconst emailHtml = [\n  '<h2>☀️ ' + today + ' 아침 브리핑</h2>',\n  esc(summary).split('\\n').map((l) => '<p>' + l + '</p>').join(''),\n  '<h3>참고 기사</h3>',\n  '<ol>' + top3.map((a) => '<li><a href=\"' + esc(a.link) + '\">' + esc(a.title) + '</a></li>').join('') + '</ol>',\n].join('');\n\nreturn [{ json: { date: today, summary, html, emailHtml } }];"
+      },
+      "id": "1b9e4f11-6375-59d7-a5af-3c32d892b651",
+      "name": "요약문 정리 (텔레그램·이메일용)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1550,
+        250
+      ],
+      "notes": "📝 AI 답변에서 요약문만 꺼내 텔레그램 HTML과 이메일 HTML을 만듭니다."
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.html }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "id": "1fc00a42-69ed-5f38-89ca-490b17f64c62",
+      "name": "텔레그램으로 브리핑 발송",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1810,
+        170
+      ],
+      "notes": "📲 텔레그램 봇으로 브리핑을 보냅니다. 🔑 자격증명: Telegram(봇 토큰) 를 만든 뒤 선택하세요. chatId에는 내 chat ID를 넣으세요(받는 방법은 가이드 3장)."
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_YOUR_EMAIL@gmail.com",
+        "subject": "=☀️ {{ $json.date }} 아침 브리핑",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9c555e9b-3064-5dc6-9608-2f05afb9e98c",
+      "name": "Gmail로도 받기 (선택)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2070,
+        170
+      ],
+      "notes": "📧 이메일로도 받고 싶을 때만 사용하세요. 🔑 자격증명: Gmail OAuth2. 필요 없으면 이 노드를 삭제하면 됩니다. 받는 주소(REPLACE_WITH_...)를 내 이메일로 바꾸세요."
+    },
+    {
+      "parameters": {},
+      "id": "c0356662-5f2a-5641-9c7b-86c09cc4fdd9",
+      "name": "새 기사 없음 → 종료",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1290,
+        540
+      ],
+      "notes": "😴 수집된 기사가 없으면 아무것도 보내지 않고 끝냅니다."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "매일 아침 8시 실행": {
+      "main": [
+        [
+          {
+            "node": "RSS ① 이커머스·마케팅 뉴스",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS ② AI 자동화·생산성 뉴스",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS ① 이커머스·마케팅 뉴스": {
+      "main": [
+        [
+          {
+            "node": "두 RSS 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS ② AI 자동화·생산성 뉴스": {
+      "main": [
+        [
+          {
+            "node": "두 RSS 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "두 RSS 합치기": {
+      "main": [
+        [
+          {
+            "node": "기사 정리·중복 제거·최신 15건",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "기사 정리·중복 제거·최신 15건": {
+      "main": [
+        [
+          {
+            "node": "기사가 1건 이상?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "기사가 1건 이상?": {
+      "main": [
+        [
+          {
+            "node": "AI 3줄 요약 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "새 기사 없음 → 종료",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI 3줄 요약 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "요약문 정리 (텔레그램·이메일용)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "요약문 정리 (텔레그램·이메일용)": {
+      "main": [
+        [
+          {
+            "node": "텔레그램으로 브리핑 발송",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "텔레그램으로 브리핑 발송": {
+      "main": [
+        [
+          {
+            "node": "Gmail로도 받기 (선택)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "25243987-6f71-56a0-8174-0e2ab922b558",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "셀러 자동화"
+    },
+    {
+      "name": "n8n 셀러 키트 v1.0"
+    }
+  ]
+}

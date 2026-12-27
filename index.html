@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#143fa8">
+<meta name="description" content="n8n 셀러 자동화 키트 v1.0 — 임포트만 하면 바로 쓰는 셀러·1인 사업자 업무 자동화 워크플로우 5종 + 한글 설치 가이드. 뉴스 브리핑, 블로그 초안, 주문 알림, 고객 메일 답장, 쇼츠 대본을 자동으로.">
+<title>n8n 셀러 자동화 키트 v1.0 — 임포트만 하면 끝나는 셀러 업무 자동화 5종</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23143fa8'/%3E%3Cpath d='M14 24h9M27 17l7-5M27 31l7 5' stroke='%239fc3ff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='13' cy='24' r='5' fill='%23fff'/%3E%3Ccircle cx='29' cy='24' r='5.5' fill='%232ee6a6'/%3E%3Ccircle cx='38' cy='11.5' r='4' fill='%23ffd166'/%3E%3Ccircle cx='38' cy='36.5' r='4' fill='%23ffd166'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=1.0.0">
+</head>
+<body>
+
+<!-- ══════════════════ TOP BAR ══════════════════ -->
+<header class="topbar" id="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#top" aria-label="맨 위로">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34">
+          <defs>
+            <linearGradient id="bm-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#143fa8"/><stop offset="1" stop-color="#1e7bff"/>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="13" fill="url(#bm-g)"/>
+          <path d="M14 24h9M27 17l7-5M27 31l7 5" stroke="#9fc3ff" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="13" cy="24" r="5" fill="#ffffff"/>
+          <circle cx="29" cy="24" r="5.5" fill="#2ee6a6"/>
+          <circle cx="38" cy="11.5" r="4" fill="#ffd166"/>
+          <circle cx="38" cy="36.5" r="4" fill="#ffd166"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <b data-i18n="brand.name">n8n 셀러 자동화 키트</b>
+        <small data-i18n="brand.sub">원철프로그램연구소 · v1.0</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="#workflows" data-i18n="nav.workflows">워크플로우 5종</a>
+      <a href="#roi" data-i18n="nav.roi">절약 계산기</a>
+      <a href="#pricing" data-i18n="nav.pricing">요금제</a>
+      <a href="#install" data-i18n="nav.install">설치 가이드</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" class="lang-btn" id="lang-toggle" aria-label="언어 바꾸기">EN</button>
+      <a href="#pricing" class="btn btn-primary btn-sm top-cta" data-i18n="nav.cta">49,000원에 시작</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="pill"><span class="pill-dot"></span><span data-i18n="hero.badge">n8n 노코드 자동화 · 셀러·1인 사업자용 · v1.0</span></span>
+      <h1 data-i18n-html="hero.title">매일 반복하는 셀러 업무,<br><span class="grad">n8n이 대신</span> 하게 하세요</h1>
+      <p class="lead" data-i18n="hero.lead">임포트만 하면 바로 돌아가는 n8n 워크플로우 5종과 한글 설치 가이드. 코드 한 줄 없이 15분이면 첫 자동화가 매일 아침 알아서 돌아갑니다.</p>
+
+      <div class="hero-cta">
+        <a href="#workflows" class="btn btn-primary" id="hero-cta-primary" data-i18n="hero.cta1">워크플로우 5종 미리보기</a>
+        <a href="#roi" class="btn btn-ghost" data-i18n="hero.cta2">내 절약 시간 계산하기</a>
+      </div>
+
+      <ul class="hero-checks">
+        <li><span class="chk">✓</span><span data-i18n="hero.check1">실제 n8n에 임포트되는 표준 JSON 5종</span></li>
+        <li><span class="chk">✓</span><span data-i18n="hero.check2">무료 셀프호스팅(Docker)으로 유지비 0원부터</span></li>
+        <li><span class="chk">✓</span><span data-i18n="hero.check3">노드마다 한글 설명 + PDF 설치 가이드 포함</span></li>
+      </ul>
+    </div>
+
+    <div class="hero-visual">
+      <div class="flow-card">
+        <div class="flow-card-head">
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="flow-card-title">
+            <b data-i18n="hero.visual.title">01 · RSS 아침 브리핑 — 실제 흐름도</b>
+            <span data-i18n="hero.visual.sub">임포트 후 API 키만 연결하면 그대로 실행됩니다</span>
+          </div>
+          <span class="live-dot" title="active"></span>
+        </div>
+        <div class="flow-card-canvas" id="hero-flow" aria-label="워크플로우 01 흐름도 미리보기"></div>
+        <div class="flow-card-foot">
+          <span class="chip" data-i18n="hero.visual.chip1">JSON 임포트 1분</span>
+          <span class="chip" data-i18n="hero.visual.chip2">API 키 연결</span>
+          <span class="chip chip-emerald" data-i18n="hero.visual.chip3">15분이면 첫 실행</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ STATS ══════════════════ -->
+<section class="stats" aria-label="키트 요약">
+  <div class="container stats-grid">
+    <div class="stat"><b>5</b><span data-i18n="stats.s1">임포트 즉시 쓰는 워크플로우 JSON</span></div>
+    <div class="stat"><b>15<span>분</span></b><span data-i18n="stats.s2">Docker 설치부터 첫 실행까지</span></div>
+    <div class="stat"><b>0<span>원</span></b><span data-i18n="stats.s3">무료 셀프호스팅·무료 API 한도로 시작</span></div>
+    <div class="stat"><b>100<span>%</span></b><span data-i18n="stats.s4">노드별 한글 설명 + PDF 가이드 수록</span></div>
+  </div>
+</section>
+
+<!-- ══════════════════ WORKFLOWS ══════════════════ -->
+<section class="section" id="workflows">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="wf.eyebrow">WORKFLOWS · 5종</span>
+      <h2 data-i18n="wf.title">임포트만 하면 돌아가는 자동화 5종</h2>
+      <p data-i18n="wf.lead">노드 연결을 직접 그릴 필요 없습니다. JSON 파일을 가져와 API 키만 연결하면 끝. 카드를 누르면 실제 흐름도와 JSON을 그대로 볼 수 있습니다.</p>
+    </div>
+    <div class="wf-grid" id="wf-grid"></div>
+    <p class="wf-hint" data-i18n="wf.hint">💡 모든 JSON은 이 페이지에 내장된 실제 파일과 동일합니다. 상세 창에서 복사하거나 .json으로 바로 내려받을 수 있어요.</p>
+  </div>
+</section>
+
+<!-- ══════════════════ ROI CALCULATOR ══════════════════ -->
+<section class="section section-soft" id="roi">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="roi.eyebrow">ROI CALCULATOR</span>
+      <h2 data-i18n="roi.title">키트 하나로 매달 얼마를 아끼게 될까요?</h2>
+      <p data-i18n="roi.lead">하루 반복 업무 건수와 소요 시간을 움직여 보세요. 자동화가 줄여 주는 시간과 인건비 환산 금액을 바로 계산해 드립니다.</p>
+    </div>
+
+    <div class="roi-card">
+      <div class="roi-controls">
+        <div class="field">
+          <div class="field-head">
+            <label for="roi-count" data-i18n="roi.count">하루 반복 업무 건수</label>
+            <output for="roi-count" id="roi-count-out" class="field-val">12</output>
+          </div>
+          <input type="range" id="roi-count" min="1" max="100" step="1" value="12" aria-label="하루 반복 업무 건수">
+          <div class="field-scale"><span>1</span><span>100</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="roi-minutes" data-i18n="roi.minutes">건당 처리 시간</label>
+            <output for="roi-minutes" id="roi-minutes-out" class="field-val">8</output>
+          </div>
+          <input type="range" id="roi-minutes" min="1" max="60" step="1" value="8" aria-label="건당 처리 시간(분)">
+          <div class="field-scale"><span>1</span><span>60</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="roi-days" data-i18n="roi.days">월 근무일</label>
+            <output for="roi-days" id="roi-days-out" class="field-val">22</output>
+          </div>
+          <input type="range" id="roi-days" min="10" max="31" step="1" value="22" aria-label="월 근무일">
+          <div class="field-scale"><span>10</span><span>31</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="roi-rate" data-i18n="roi.rate">자동화 절감률</label>
+            <output for="roi-rate" id="roi-rate-out" class="field-val">80%</output>
+          </div>
+          <input type="range" id="roi-rate" min="30" max="95" step="5" value="80" aria-label="자동화 절감률(퍼센트)">
+          <div class="field-scale"><span>30%</span><span>95%</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="roi-wage" data-i18n="roi.wage">내 시간의 가치(시급)</label>
+            <output for="roi-wage" id="roi-wage-out" class="field-val">15,000원</output>
+          </div>
+          <input type="range" id="roi-wage" min="10000" max="50000" step="1000" value="15000" aria-label="시급(원)">
+          <div class="field-scale"><span>10,000원</span><span>50,000원</span></div>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="roi-reset" data-i18n="roi.reset">기본값으로 되돌리기</button>
+      </div>
+
+      <div class="roi-results" aria-live="polite">
+        <div class="result-main">
+          <span class="result-label" data-i18n="roi.resHours">월 절약 시간</span>
+          <div class="result-big"><b id="roi-hours">0</b><span data-i18n="roi.unitHours">시간</span></div>
+          <span class="result-sub" id="roi-hours-sub"></span>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-tile">
+            <span class="result-label" data-i18n="roi.resMoney">월 절약 금액</span>
+            <b id="roi-money">0원</b>
+          </div>
+          <div class="result-tile">
+            <span class="result-label" data-i18n="roi.resYear">연간 절약 금액</span>
+            <b id="roi-year">0원</b>
+          </div>
+          <div class="result-tile tile-emerald">
+            <span class="result-label" data-i18n="roi.resPayback">스타터 49,000원 회수</span>
+            <b id="roi-payback">0일</b>
+          </div>
+          <div class="result-tile">
+            <span class="result-label" data-i18n="roi.resTasks">월 자동화 건수</span>
+            <b id="roi-tasks">0건</b>
+          </div>
+        </div>
+
+        <p class="roi-note" data-i18n="roi.footnote">계산식: 하루 건수 × 건당 소요시간 ÷ 60 × 월 근무일 × 절감률. 인건비 환산은 입력한 시급 기준의 단순 추정이며 세전·보수적 가정입니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ PRICING ══════════════════ -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="pricing.eyebrow">PRICING · 크몽 3단 패키지</span>
+      <h2 data-i18n="pricing.title">혼자 해도 되고, 맡겨도 됩니다 — 3가지 패키지</h2>
+      <p data-i18n="pricing.lead">가격은 부가세 포함·크몽 결제 기준입니다. 스타터는 결제 즉시 다운로드, 스탠다드·프리미엄은 원격 화면 공유로 1:1 진행합니다.</p>
+    </div>
+
+    <div class="pricing-grid">
+      <!-- Starter -->
+      <article class="price-card">
+        <header>
+          <span class="price-tag" data-i18n="pricing.p1tag">STARTER</span>
+          <h3 data-i18n="pricing.p1name">스타터 · 템플릿 5종</h3>
+          <p class="price-sub" data-i18n="pricing.p1sub">직접 따라 하며 내 손으로 세팅하고 싶은 분</p>
+        </header>
+        <div class="price"><b data-i18n="pricing.p1price">49,000원</b><span data-i18n="pricing.once">1회 결제</span></div>
+        <ul class="price-list">
+          <li data-i18n="pricing.p1f1">워크플로우 JSON 5종 (무제한 사용)</li>
+          <li data-i18n="pricing.p1f2">한글 설치·연동 가이드 PDF</li>
+          <li data-i18n="pricing.p1f3">시트 머리글·노드별 체크리스트</li>
+          <li data-i18n="pricing.p1f4">구매 후 7일 이내 질문 답변 1회</li>
+          <li data-i18n="pricing.p1f5">수정 0회 · 결제 후 즉시 다운로드</li>
+        </ul>
+        <button type="button" class="btn btn-ghost btn-block pricing-cta" data-plan="starter" data-i18n="pricing.p1cta">스타터 선택</button>
+      </article>
+
+      <!-- Standard -->
+      <article class="price-card is-featured">
+        <div class="featured-badge" data-i18n="pricing.p2badge">가장 많이 선택 ⭐</div>
+        <header>
+          <span class="price-tag" data-i18n="pricing.p2tag">STANDARD</span>
+          <h3 data-i18n="pricing.p2name">스탠다드 · 1:1 설치·연동 대행</h3>
+          <p class="price-sub" data-i18n="pricing.p2sub">빨리, 확실하게 돌아가는 상태까지 맡기고 싶은 분</p>
+        </header>
+        <div class="price"><b data-i18n="pricing.p2price">290,000원</b><span data-i18n="pricing.once">1회 결제</span></div>
+        <ul class="price-list">
+          <li data-i18n="pricing.p2f1">스타터 구성품 전부 포함</li>
+          <li data-i18n="pricing.p2f2">원격 화면 공유 1:1 설치 (약 60분)</li>
+          <li data-i18n="pricing.p2f3">텔레그램·구글시트·AI 키 연동 3종 설정</li>
+          <li data-i18n="pricing.p2f4">실제 데이터로 테스트 실행까지 확인</li>
+          <li data-i18n="pricing.p2f5">수정 1회 · 작업일 2~3일</li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-block pricing-cta" data-plan="standard" data-i18n="pricing.p2cta">스탠다드 선택</button>
+      </article>
+
+      <!-- Premium -->
+      <article class="price-card">
+        <header>
+          <span class="price-tag" data-i18n="pricing.p3tag">PREMIUM</span>
+          <h3 data-i18n="pricing.p3name">프리미엄 · 맞춤 자동화 구축</h3>
+          <p class="price-sub" data-i18n="pricing.p3sub">우리 가게만의 반복 업무를 통째로 자동화하고 싶은 분</p>
+        </header>
+        <div class="price"><b data-i18n="pricing.p3price">590,000원</b><span data-i18n="pricing.once">1회 결제</span></div>
+        <ul class="price-list">
+          <li data-i18n="pricing.p3f1">스탠다드 구성품 전부 포함</li>
+          <li data-i18n="pricing.p3f2">내 업무 1개 맞춤 워크플로우 설계·구축</li>
+          <li data-i18n="pricing.p3f3">쇼핑몰·폼·챗봇 연동 설계 (API 가능 범위 협의)</li>
+          <li data-i18n="pricing.p3f4">30일 유지보수 (오류 수정·소규모 조정)</li>
+          <li data-i18n="pricing.p3f5">수정 2회 · 작업일 5~7일</li>
+        </ul>
+        <button type="button" class="btn btn-ghost btn-block pricing-cta" data-plan="premium" data-i18n="pricing.p3cta">프리미엄 선택</button>
+      </article>
+    </div>
+    <p class="pricing-note" data-i18n="pricing.note">※ 모든 패키지 가격은 예시 판매가이며, 실제 크몽 등록 전 최종 확정됩니다. 외부 공개 문서에는 대표자 실명 대신 '원철프로그램연구소' 표기를 사용합니다.</p>
+  </div>
+</section>
+
+<!-- ══════════════════ INSTALL ══════════════════ -->
+<section class="section section-soft" id="install">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="install.eyebrow">GETTING STARTED</span>
+      <h2 data-i18n="install.title">15분이면 첫 자동화가 돌아갑니다</h2>
+      <p data-i18n="install.lead">n8n을 준비하는 방법은 두 가지. 무료로 내 PC·서버에서 돌리거나, 가입만 하면 되는 n8n Cloud를 쓰면 됩니다. 모든 순서는 PDF 가이드에 더 자세히 담았습니다.</p>
+    </div>
+
+    <ol class="steps-row">
+      <li><span class="step-no">1</span><div><b data-i18n="install.step1t">n8n 준비</b><span data-i18n="install.step1d">Docker 무료 설치 또는 Cloud 가입</span></div></li>
+      <li><span class="step-no">2</span><div><b data-i18n="install.step2t">JSON 가져오기</b><span data-i18n="install.step2d">Import from File로 5종 추가</span></div></li>
+      <li><span class="step-no">3</span><div><b data-i18n="install.step3t">API 키 연결</b><span data-i18n="install.step3d">텔레그램·시트·AI 자격증명</span></div></li>
+      <li><span class="step-no">4</span><div><b data-i18n="install.step4t">테스트 실행</b><span data-i18n="install.step4d">Execute workflow로 1회 확인</span></div></li>
+      <li><span class="step-no">5</span><div><b data-i18n="install.step5t">Active 켜기</b><span data-i18n="install.step5d">이제 매일 알아서 실행</span></div></li>
+    </ol>
+
+    <div class="install-card">
+      <div class="install-tabs" role="tablist" aria-label="설치 방법">
+        <button type="button" class="i-tab active" id="tab-docker" data-itab="docker" role="tab" aria-selected="true" data-i18n="install.tabDocker">무료 셀프호스팅 (Docker)</button>
+        <button type="button" class="i-tab" id="tab-cloud" data-itab="cloud" role="tab" aria-selected="false" data-i18n="install.tabCloud">n8n Cloud (가입형)</button>
+      </div>
+
+      <div class="i-panel active" id="ipanel-docker" role="tabpanel">
+        <div class="i-panel-grid">
+          <div>
+            <h4 data-i18n="install.docker.h">내 PC나 저렴한 서버에서 무료로</h4>
+            <p data-i18n="install.docker.p">Docker Desktop(무료)만 설치하면 됩니다. 아래 명령 한 줄로 n8n이 뜨고, 브라우저에서 localhost:5678로 접속합니다. 24시간 돌리려면 켜 둔 PC나 월 5천~1만 원대 VPS를 쓰면 됩니다.</p>
+            <ul class="mini-list">
+              <li data-i18n="install.docker.l1">비용: n8n 자체 0원 (Community Edition)</li>
+              <li data-i18n="install.docker.l2">설치 시간: 약 10분</li>
+              <li data-i18n="install.docker.l3">시간대: 아래 명령에 Asia/Seoul이 이미 들어 있습니다</li>
+            </ul>
+          </div>
+          <div>
+            <div class="cmd-box">
+              <div class="cmd-head"><span data-i18n="install.docker.cmdLabel">터미널에 붙여넣기</span><button type="button" class="copy-mini" id="copy-docker-cmd" data-i18n="install.copy">복사</button></div>
+<pre><code id="docker-cmd">docker volume create n8n_data
+docker run -d --name n8n -p 5678:5678 -e TZ=Asia/Seoul -e GENERIC_TIMEZONE=Asia/Seoul -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n</code></pre>
+            </div>
+            <ol class="i-steps">
+              <li data-i18n="install.docker.s1">Docker Desktop 설치 후 터미널(맥) 또는 PowerShell(윈도우) 열기</li>
+              <li data-i18n="install.docker.s2">위 명령 2줄 붙여넣고 실행</li>
+              <li data-i18n="install.docker.s3">브라우저에서 http://localhost:5678 접속 → 관리자 계정 만들기</li>
+              <li data-i18n="install.docker.s4">오른쪽 위 … 메뉴 → Import from File → 워크플로우 JSON 선택</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="i-panel" id="ipanel-cloud" role="tabpanel" hidden>
+        <div class="i-panel-grid">
+          <div>
+            <h4 data-i18n="install.cloud.h">가입만 하면 5분, PC를 꺼도 돌아감</h4>
+            <p data-i18n="install.cloud.p">n8n.cloud에서 이메일로 가입하면 바로 브라우저에서 편집합니다. 무료 체험 후 유료(월 €20~ 내외, 환율·플랜에 따라 다름)로 전환됩니다. 서버 관리가 부담스러울 때 추천합니다.</p>
+            <ul class="mini-list">
+              <li data-i18n="install.cloud.l1">비용: 유료 구독 (무료 체험 제공)</li>
+              <li data-i18n="install.cloud.l2">설치 시간: 약 5분, 유지보수 필요 없음</li>
+              <li data-i18n="install.cloud.l3">OAuth 리디렉션 주소: https://내-서브도메인.app.n8n.cloud/rest/oauth2-credential/callback</li>
+            </ul>
+          </div>
+          <div>
+            <ol class="i-steps i-steps-plain">
+              <li data-i18n="install.cloud.s1">n8n.cloud 접속 → Start free trial → 이메일로 워크스페이스 생성</li>
+              <li data-i18n="install.cloud.s2">설정(Settings)에서 시간대를 Asia/Seoul로 확인</li>
+              <li data-i18n="install.cloud.s3">워크플로우 화면 오른쪽 위 … → Import from File → JSON 선택</li>
+              <li data-i18n="install.cloud.s4">Credentials에서 텔레그램·Google Sheets·Header Auth(AI) 만들기</li>
+              <li data-i18n="install.cloud.s5">Save → Active 켜기</li>
+            </ol>
+            <div class="cmd-box">
+              <div class="cmd-head"><span data-i18n="install.cloud.noteLabel">OAuth 리디렉션 주소 미리보기</span></div>
+<pre><code>https://&lt;your-subdomain&gt;.app.n8n.cloud/rest/oauth2-credential/callback</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cmp-wrap">
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th data-i18n="install.cmp.item">항목</th>
+            <th data-i18n="install.tabDocker">무료 셀프호스팅 (Docker)</th>
+            <th data-i18n="install.tabCloud">n8n Cloud (가입형)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th data-i18n="install.cmp.r1">비용</th><td data-i18n="install.cmp.r1a">0원 (내 PC/서버 전기값·VPS 별도)</td><td data-i18n="install.cmp.r1b">유료 구독 (무료 체험 후 월 €20~ 내외)</td></tr>
+          <tr><th data-i18n="install.cmp.r2">설치·관리</th><td data-i18n="install.cmp.r2a">명령 2줄, 업데이트는 직접</td><td data-i18n="install.cmp.r2b">가입만 하면 끝, 업데이트 자동</td></tr>
+          <tr><th data-i18n="install.cmp.r3">PC를 꺼도 실행</th><td data-i18n="install.cmp.r3a">아니요 — 켜 둔 PC나 VPS 필요</td><td data-i18n="install.cmp.r3b">네 — 클라우드에서 24시간 실행</td></tr>
+          <tr><th data-i18n="install.cmp.r4">추천 대상</th><td data-i18n="install.cmp.r4a">비용을 0원으로 시작하고 싶은 분</td><td data-i18n="install.cmp.r4b">관리 없이 바로 쓰고 싶은 분</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ FAQ ══════════════════ -->
+<section class="section" id="faq">
+  <div class="container container-narrow">
+    <div class="section-head">
+      <span class="eyebrow" data-i18n="faq.eyebrow">FAQ</span>
+      <h2 data-i18n="faq.title">자주 묻는 질문</h2>
+      <p data-i18n="faq.lead">결제 전 궁금한 점을 먼저 확인하세요. 정직하게 답해 드립니다.</p>
+    </div>
+
+    <div class="faq-list" id="faq-list">
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q1">비개발자인데 정말 따라 할 수 있나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a1">네. JSON 파일 가져오기 → 자격증명 연결 → Active 켜기, 3단계뿐입니다. 모든 노드에 한글 설명을 달았고, 가이드 PDF에는 Google Cloud 콘솔에서 OAuth를 만드는 순서까지 하나씩 안내합니다. 혼자 하기 부담스러우면 스탠다드(1:1 원격 설치)를 선택하세요.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q2">한 달 유지비는 얼마나 나오나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a2">Docker 무료 셀프호스팅이면 n8n 0원, Gemini 무료 한도 내 AI 0원, Telegram·Google Sheets·Gmail 모두 0원입니다. 단, PC를 꺼도 돌아가게 하려면 켜 둔 PC나 월 5천~1만 원대 VPS, 또는 n8n Cloud(유료)가 필요합니다. AI 사용량이 무료 한도를 넘으면 소액이 과금됩니다.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q3">AI API 비용이 많이 나오나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a3">Gemini Flash 무료 한도 안에서 5종 워크플로우를 며칠~몇 주 돌릴 수 있는 정도이고, 초과하면 요청 수천 건당 몇백 원 수준의 소액입니다. 무료 한도와 단가는 시점에 따라 달라질 수 있으니 Google AI Studio에서 최신 값을 확인하세요.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q4">고객에게 자동으로 메일이 발송되나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a4">아니요. 04번 워크플로우는 Gmail '임시보관함'에 답장 초안만 저장하며 발송하지 않습니다. 01번의 이메일, 02·05번의 텔레그램 알림도 모두 내 계정으로 오는 알림입니다.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q5">스마트스토어·쿠팡 주문을 바로 가져올 수 있나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a5">네이버·쿠팡 주문 API는 셀러 심사와 별도 연동이 필요해 키트 기본 범위에는 포함되지 않습니다. 대신 주문 알림 메일·신청 폼·챗봇을 03번 웹훅으로 보내면 똑같이 알림과 기록이 됩니다. 쇼핑몰 API 연동은 프리미엄 상담에서 가능한 범위를 먼저 확인해 드립니다.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q6">환불·AS 기준은 어떻게 되나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a6">디지털 상품 특성상 다운로드 전에는 100% 환불, 다운로드 후에는 단순 변심 환불이 어렵습니다. 대신 설치가 되지 않으면 원격 지원으로 해결해 드리고, 해결되지 않으면 환불해 드립니다. 작업 대행은 착수 전 전액 환불, 착수 후에는 진행률 기준으로 정산합니다. 크몽 결제 건은 크몽 환불 정책이 우선합니다.</p></div>
+      </div>
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false"><span data-i18n="faq.q7">n8n 무료 버전과 유료 버전 차이가 있나요?</span><i class="faq-ic" aria-hidden="true">+</i></button>
+        <div class="faq-a"><p data-i18n="faq.a7">무료 Community Edition에서도 워크플로우·내장 노드는 제한 없이 쓸 수 있고, 이 키트의 5종 워크플로우는 모두 무료 버전에서 동작합니다. Enterprise는 SSO·역할 권한 같은 팀 기능이 추가된 유료 플랜입니다.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ CTA BAND ══════════════════ -->
+<section class="cta-band">
+  <div class="container cta-band-inner">
+    <div>
+      <h2 data-i18n="cta.title">오늘 반복 업무 하나를 n8n에게 맡기세요</h2>
+      <p data-i18n="cta.lead">워크플로우 5종 JSON과 가이드 PDF가 담긴 스타터, 49,000원부터.</p>
+    </div>
+    <div class="cta-band-actions">
+      <a href="#workflows" class="btn btn-white" data-i18n="cta.btn1">워크플로우 5종 미리보기</a>
+      <a href="#pricing" class="btn btn-dark" data-i18n="cta.btn2">요금제 보기</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer class="footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="brand footer-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="32" height="32">
+            <rect width="48" height="48" rx="13" fill="#143fa8"/>
+            <path d="M14 24h9M27 17l7-5M27 31l7 5" stroke="#9fc3ff" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <circle cx="13" cy="24" r="5" fill="#ffffff"/>
+            <circle cx="29" cy="24" r="5.5" fill="#2ee6a6"/>
+            <circle cx="38" cy="11.5" r="4" fill="#ffd166"/>
+            <circle cx="38" cy="36.5" r="4" fill="#ffd166"/>
+          </svg>
+        </span>
+        <span class="brand-text"><b data-i18n="brand.name">n8n 셀러 자동화 키트</b><small data-i18n="footer.maker">원철프로그램연구소 제작 · v1.0</small></span>
+      </div>
+      <p class="footer-desc" data-i18n="footer.desc">셀러·1인 사업자의 반복 업무를 n8n으로 자동화하는 실전 키트. JSON 5종, 한글 가이드 PDF, 판매 세팅 패키지로 구성됩니다.</p>
+    </div>
+    <div>
+      <h5 data-i18n="footer.menu">바로가기</h5>
+      <ul>
+        <li><a href="#workflows" data-i18n="nav.workflows">워크플로우 5종</a></li>
+        <li><a href="#roi" data-i18n="nav.roi">절약 계산기</a></li>
+        <li><a href="#pricing" data-i18n="nav.pricing">요금제</a></li>
+        <li><a href="#install" data-i18n="nav.install">설치 가이드</a></li>
+        <li><a href="#faq" data-i18n="nav.faq">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5 data-i18n="footer.notice">안내</h5>
+      <ul class="footer-notice">
+        <li data-i18n="footer.n1">판매: 크몽 · woncheollab.com (등록 링크 준비 중)</li>
+        <li data-i18n="footer.n2">본 제품은 n8n GmbH와 무관한 독립 제작 상품입니다.</li>
+        <li data-i18n="footer.n3">Google·Gmail·Telegram·Slack은 각사 상표입니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span data-i18n="footer.copy">© 2026 원철프로그램연구소. All rights reserved.</span>
+    <span data-i18n="footer.tag">n8n Seller Automation Kit v1.0 · NO-CODE · 5 WORKFLOWS</span>
+  </div>
+</footer>
+
+<!-- ══════════════════ MODAL ══════════════════ -->
+<div class="modal" id="modal" hidden aria-hidden="true">
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div class="modal-title-wrap">
+        <span class="modal-icon" id="modal-icon" aria-hidden="true">☀️</span>
+        <div class="modal-titles">
+          <h3 id="modal-title">—</h3>
+          <p id="modal-sub">—</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="modal-close" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="modal-tabs" role="tablist" aria-label="워크플로우 상세">
+      <button type="button" class="m-tab active" id="tab-btn-overview" data-tab="overview" role="tab" aria-selected="true">개요</button>
+      <button type="button" class="m-tab" id="tab-btn-flow" data-tab="flow" role="tab" aria-selected="false">흐름도</button>
+      <button type="button" class="m-tab" id="tab-btn-json" data-tab="json" role="tab" aria-selected="false">JSON</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="m-panel active" id="panel-overview" role="tabpanel"></div>
+      <div class="m-panel" id="panel-flow" role="tabpanel"></div>
+      <div class="m-panel" id="panel-json" role="tabpanel">
+        <div class="json-toolbar">
+          <div class="json-file"><span class="json-file-ico">📄</span><code id="json-filename">—</code></div>
+          <div class="json-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-json">📋 <span>JSON 복사</span></button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-download-json">⬇️ <span>.json 다운로드</span></button>
+          </div>
+        </div>
+        <div class="json-meta" id="json-meta"></div>
+        <pre class="json-pre" tabindex="0"><code id="json-code"></code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="workflows-data.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>

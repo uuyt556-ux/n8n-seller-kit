@@ -1,0 +1,390 @@
+{
+  "name": "02 · 키워드 → 블로그 초안·SEO 자동 작성",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ✍️ 02 · 키워드 → 블로그 초안\n구글 시트에 키워드를 적어 두면 AI가 제목·메타설명·본문까지 초안을 써서 같은 시트에 채워 넣습니다.\n\n**시트 준비**\n탭 이름 `키워드` · 1행 머리글: `키워드 | 상태 | 제목 | 메타설명 | 본문 | 생성일`\n키워드를 한 줄 추가하고 상태에 `대기`라고 적으면 끝!\n\n**사용 전** Google Sheets OAuth2 · Header Auth(AI) 연결",
+        "height": 250,
+        "width": 640,
+        "color": 4
+      },
+      "id": "05b57b44-f563-54c8-ad24-3f128011cd46",
+      "name": "안내 02",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "04d880a4-bb81-5600-9160-16f5cb925820",
+      "name": "매일 오전 10시 실행",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        380
+      ],
+      "notes": "⏰ 매일 10:00(한국 시간)에 시트를 확인합니다. 대기 키워드가 없으면 조용히 끝납니다."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "키워드"
+        },
+        "options": {}
+      },
+      "id": "8943201b-c3a9-5e0c-9513-ab3049af2405",
+      "name": "키워드 시트 읽기",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        380
+      ],
+      "notes": "📊 구글 시트에서 키워드 목록을 읽습니다. 시트 탭 이름은 반드시 '키워드'로, 첫 줄(1행)은 키워드 | 상태 | 제목 | 메타설명 | 본문 | 생성일 순서로 적어 주세요. 시트 주소(REPLACE_WITH_...)를 내 시트 URL로 바꾸세요. 🔑 자격증명: Google Sheets OAuth2."
+    },
+    {
+      "parameters": {
+        "jsCode": "// 구글 시트에서 '상태'가 '대기'인 첫 번째 키워드를 골라 AI 프롬프트를 만듭니다.\nconst rows = $input.all().map((i) => i.json || {});\nconst target = rows.find((r) => String(r['상태'] || '').trim() === '대기' && String(r['키워드'] || '').trim() !== '');\n\nif (!target) {\n  return [{ json: { hasKeyword: false, keyword: '', prompt: '' } }];\n}\n\nconst keyword = String(target['키워드']).trim();\nconst prompt = [\n  '당신은 네이버 블로그 상위 노출에 능숙한 한국어 콘텐츠 작가입니다.',\n  '키워드: \"' + keyword + '\"',\n  '아래 키를 가진 JSON 객체 하나만 출력하세요. 설명, 인사말, 코드블록(```) 금지.',\n  '{\"title\":\"제목(키워드 포함, 30자 내외)\",\"meta\":\"검색 결과에 보일 요약(키워드 포함, 80자 내외)\",\"intro\":\"도입부 2~3문장\",\"sections\":[{\"heading\":\"소제목\",\"body\":\"본문 3~5문장\"}],\"outro\":\"마무리 2문장\",\"hashtags\":[\"#해시태그1\",\"#해시태그2\",\"#해시태그3\",\"#해시태그4\",\"#해시태그5\"]}',\n  '조건: sections는 정확히 4개, 정보형 존댓말, 과장·허위·의학적 단정 금지, 독자가 바로 따라 할 수 있는 구체적인 내용.',\n].join('\\n');\n\nreturn [{ json: { hasKeyword: true, keyword, prompt } }];"
+      },
+      "id": "9c0ce675-717d-5dda-af0e-750d3d9d9274",
+      "name": "대기 키워드 1건 고르기",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        380
+      ],
+      "notes": "🎯 시트에서 상태가 '대기'인 첫 키워드를 골라 AI에 보낼 프롬프트를 만듭니다."
+    },
+    {
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "4f0e2dfb-a758-5a47-8f2e-b53f68319a4e",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.hasKeyword }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "id": "226f7ac5-a616-5657-9ac3-2db138a5ac19",
+      "name": "대기 키워드 있음?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        380
+      ],
+      "notes": "🔀 대기 키워드가 있으면 AI 초안 작성으로, 없으면 종료로 갑니다."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-2.5-flash', temperature: 0.3, messages: [{ role: 'system', content: \"당신은 네이버 블로그 정보형 글을 잘 쓰는 한국어 작가입니다. 요청한 JSON 형식만 정확히 지킵니다.\" },{ role: 'user', content: $json.prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "199bf4dd-be46-55c7-ad27-81341f7e5aaf",
+      "name": "AI 블로그 초안 작성 (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        250
+      ],
+      "notes": "🤖 Google Gemini 호출. 🔑 자격증명: 'Header Auth' (Name: Authorization, Value: Bearer 내 Gemini API 키)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// AI가 돌려준 JSON을 꺼내 블로그 본문(마크다운)으로 조립합니다.\nconst res = $input.first().json || {};\nconst raw = String((res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || '');\nconst cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n\nlet data = {};\ntry {\n  data = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));\n} catch (e) {\n  data = { title: '초안 파싱 실패', meta: '', intro: cleaned, sections: [], outro: '', hashtags: [] };\n}\n\nconst prev = $('대기 키워드 1건 고르기').first().json;\nconst body = [\n  data.intro || '',\n  ...(data.sections || []).map((s, i) => '## ' + (i + 1) + '. ' + (s.heading || '') + '\\n' + (s.body || '')),\n  data.outro || '',\n  (data.hashtags || []).join(' '),\n].filter((s) => String(s).trim() !== '').join('\\n\\n');\n\nconst today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);\n\nreturn [{ json: {\n  keyword: prev.keyword,\n  status: '초안완료',\n  title: data.title || '',\n  meta: data.meta || '',\n  body,\n  date: today,\n} }];"
+      },
+      "id": "948817d7-8316-5da3-a617-ac86f1204108",
+      "name": "제목·메타·본문 조립",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        250
+      ],
+      "notes": "🧩 AI 답변을 JSON으로 읽어 제목·메타설명·본문으로 정리합니다."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "키워드"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "키워드": "={{ $json.keyword }}",
+            "상태": "={{ $json.status }}",
+            "제목": "={{ $json.title }}",
+            "메타설명": "={{ $json.meta }}",
+            "본문": "={{ $json.body }}",
+            "생성일": "={{ $json.date }}"
+          },
+          "schema": [
+            {
+              "id": "키워드",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "키워드",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "상태",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "상태",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "제목",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "제목",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "메타설명",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "메타설명",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "본문",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "본문",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "생성일",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "생성일",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "matchingColumns": [
+            "키워드"
+          ]
+        },
+        "options": {}
+      },
+      "id": "ea54a9eb-9842-5102-aa84-b19bfba120fe",
+      "name": "시트에 초안 저장·상태 변경",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        250
+      ],
+      "notes": "💾 같은 '키워드' 행을 찾아 제목·메타설명·본문을 채우고 상태를 '초안완료'로 바꿉니다. 시트 ID와 탭 이름('키워드')을 확인하세요. 🔑 자격증명: Google Sheets OAuth2."
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "=✍️ 블로그 초안 완성!\n키워드: {{ $json.keyword }}\n제목: {{ $json.title }}\n\n시트의 '본문' 열을 복사해 네이버 블로그에 붙여넣으세요.",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "id": "c8a9344c-1c74-5cba-a2fa-9e5cce24d1b6",
+      "name": "완성 알림 보내기",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        250
+      ],
+      "notes": "📲 완성 알림을 받을 텔레그램 chat ID를 넣으세요. 🔑 자격증명: Telegram. 알림이 필요 없으면 이 노드를 삭제하세요."
+    },
+    {
+      "parameters": {},
+      "id": "d2ca7733-fd51-5e87-95b6-21cec8459e17",
+      "name": "대기 키워드 없음 → 종료",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        540
+      ],
+      "notes": "😴 시트에 상태가 '대기'인 키워드가 없으면 아무 일도 하지 않고 끝냅니다. 시트에 키워드를 추가하고 상태를 '대기'로 적어 두세요."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "매일 오전 10시 실행": {
+      "main": [
+        [
+          {
+            "node": "키워드 시트 읽기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "키워드 시트 읽기": {
+      "main": [
+        [
+          {
+            "node": "대기 키워드 1건 고르기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "대기 키워드 1건 고르기": {
+      "main": [
+        [
+          {
+            "node": "대기 키워드 있음?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "대기 키워드 있음?": {
+      "main": [
+        [
+          {
+            "node": "AI 블로그 초안 작성 (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "대기 키워드 없음 → 종료",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI 블로그 초안 작성 (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "제목·메타·본문 조립",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "제목·메타·본문 조립": {
+      "main": [
+        [
+          {
+            "node": "시트에 초안 저장·상태 변경",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "시트에 초안 저장·상태 변경": {
+      "main": [
+        [
+          {
+            "node": "완성 알림 보내기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "d9da218a-142d-592d-8132-19397a274acb",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "셀러 자동화"
+    },
+    {
+      "name": "n8n 셀러 키트 v1.0"
+    }
+  ]
+}
